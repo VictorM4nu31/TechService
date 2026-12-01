@@ -132,3 +132,37 @@ test('un cliente no puede comentar un ticket ajeno', function () {
         ->call('addComment')
         ->assertForbidden();
 });
+
+test('repetir estado y asignación conserva un solo evento de cada cambio', function (string $role): void {
+    $operator = User::factory()->create()->assignRole($role);
+    $agent = User::factory()->create()->assignRole('Agente');
+    $client = User::factory()->create()->assignRole('Cliente');
+    $ticket = Ticket::factory()->create([
+        'created_by' => $client->id,
+        'assigned_to' => null,
+        'status' => TicketStatus::Abierto,
+    ]);
+
+    $this->actingAs($operator);
+
+    voltTicketShow($ticket)
+        ->call('assignTo', $agent->id)
+        ->call('assignTo', $agent->id)
+        ->call('updateStatus', TicketStatus::EnProgreso->value)
+        ->call('updateStatus', TicketStatus::EnProgreso->value)
+        ->assertOk();
+
+    expect($ticket->fresh()->assigned_to)->toBe($agent->id);
+    expect($ticket->fresh()->status)->toBe(TicketStatus::EnProgreso);
+    expect($ticket->activities()->where('type', 'assigned')->count())->toBe(1);
+
+    $statusChanges = $ticket->activities()->where('type', 'status_updated')->get();
+    expect($statusChanges)->toHaveCount(1);
+    expect($statusChanges->first()->properties)->toBe([
+        'old_status' => TicketStatus::Abierto->value,
+        'new_status' => TicketStatus::EnProgreso->value,
+    ]);
+
+    expect($client->notifications()->count())->toBe(2);
+    expect($operator->notifications()->count())->toBe(0);
+})->with(['Admin', 'Agente']);

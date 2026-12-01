@@ -30,7 +30,21 @@ class TicketService
         $user = User::find($userId);
         abort_unless($user !== null, 422);
 
-        $ticket->update(['assigned_to' => $userId]);
+        $ticket->refresh();
+
+        if ((int) $ticket->assigned_to === $userId) {
+            return;
+        }
+
+        $updated = Ticket::query()->whereKey($ticket->getKey())
+            ->where('assigned_to', $ticket->assigned_to)
+            ->update(['assigned_to' => $userId]);
+
+        if ($updated === 0) {
+            return;
+        }
+
+        $ticket->refresh();
 
         $this->logActivity($ticket, 'assigned', "asignó el ticket a {$user->name}", ['assigned_to' => $userId]);
 
@@ -57,11 +71,25 @@ class TicketService
 
     public function updateStatus(Ticket $ticket, TicketStatus $newStatus): void
     {
-        $oldStatus = $ticket->status->label();
-        $ticket->update(['status' => $newStatus]);
+        $ticket->refresh();
+        $oldStatus = $ticket->status;
 
-        $this->logActivity($ticket, 'status_updated', "cambió el estado de {$oldStatus} a {$newStatus->label()}", [
-            'old_status' => $ticket->getOriginal('status'),
+        if ($oldStatus === $newStatus) {
+            return;
+        }
+
+        $updated = Ticket::query()->whereKey($ticket->getKey())
+            ->where('status', $oldStatus)
+            ->update(['status' => $newStatus]);
+
+        if ($updated === 0) {
+            return;
+        }
+
+        $ticket->refresh();
+
+        $this->logActivity($ticket, 'status_updated', "cambió el estado de {$oldStatus->label()} a {$newStatus->label()}", [
+            'old_status' => $oldStatus->value,
             'new_status' => $newStatus->value,
         ]);
 
@@ -106,8 +134,8 @@ class TicketService
     {
         $recipients = collect([$ticket->creator, $ticket->assignee])
             ->filter()
-            ->reject(fn (User $user): bool => $user->is(auth()->user()))
             ->merge(User::role(['Admin', 'Agente'])->get())
+            ->reject(fn (User $user): bool => $user->is(auth()->user()))
             ->unique('id');
 
         $recipients->each(fn (User $user): mixed => $user->notify(new TicketActivityNotification($ticket, $message)));
