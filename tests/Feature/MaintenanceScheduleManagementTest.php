@@ -78,3 +78,31 @@ test('un agente puede eliminar una programación', function () {
 
     $this->assertDatabaseMissing('maintenance_schedules', ['id' => $schedule->id]);
 });
+
+test('una frecuencia inválida conserva la programación original', function (string $role, int $frequency): void {
+    $user = User::factory()->create()->assignRole($role);
+    $schedule = MaintenanceSchedule::factory()->create([
+        'name' => 'Inspección de batería de UPS',
+        'frequency_days' => 30,
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('maintenance-schedules.edit', $schedule))
+        ->put(route('maintenance-schedules.update', $schedule), [
+            'equipment_id' => $schedule->equipment_id,
+            'name' => 'Inspección y limpieza de batería de UPS',
+            'frequency_days' => $frequency,
+        ])
+        ->assertRedirect(route('maintenance-schedules.edit', $schedule))
+        ->assertSessionHasErrors(['frequency_days']);
+
+    $this->assertDatabaseHas('maintenance_schedules', [
+        'id' => $schedule->id,
+        'name' => 'Inspección de batería de UPS',
+        'frequency_days' => 30,
+    ]);
+})->with([
+    'Admin introduce cero' => ['Admin', 0],
+    'Agente introduce una frecuencia negativa' => ['Agente', -1],
+    'Agente supera la frecuencia máxima' => ['Agente', 3651],
+]);

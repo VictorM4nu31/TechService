@@ -198,3 +198,27 @@ test('los comentarios requieren contenido minimo con mensaje en español', funct
         ->call('addComment')
         ->assertHasErrors(['newComment']);
 });
+
+test('un cliente no guarda una edición abierta antes de que el agente cambie el estado', function (): void {
+    $client = User::factory()->create()->assignRole('Cliente');
+    $ticket = Ticket::factory()->create([
+        'created_by' => $client->id,
+        'status' => TicketStatus::Abierto,
+        'title' => 'Terminal de inventario pierde conexión',
+    ]);
+
+    $this->actingAs($client);
+
+    $editor = Livewire::test('tickets.edit', ['ticket' => $ticket])
+        ->set('title', 'Corrección del título desde otra pestaña');
+
+    $ticket->update(['status' => TicketStatus::EnProgreso]);
+
+    $editor->call('save')->assertForbidden();
+
+    $this->assertDatabaseHas('tickets', [
+        'id' => $ticket->id,
+        'title' => 'Terminal de inventario pierde conexión',
+        'status' => TicketStatus::EnProgreso->value,
+    ]);
+});

@@ -102,3 +102,15 @@ test('maintenance schedules persist checklist steps', function (): void {
 
     expect($schedule->checklist)->toBe(['Revisar ventiladores', 'Validar respaldos']);
 });
+
+test('una vista de tickets sin nombre no se guarda', function (): void {
+    $agent = User::factory()->create()->assignRole('Agente');
+    $queue = route('tickets.index', ['focus' => 'overdue']);
+
+    $this->actingAs($agent)->from($queue)->post(route('ticket-views.store'), [
+        'name' => '   ',
+        'filters' => ['focus' => 'overdue'],
+    ])->assertRedirect($queue)->assertSessionHasErrors(['name']);
+
+    $this->assertDatabaseMissing('saved_views', ['user_id' => $agent->id]);
+});
