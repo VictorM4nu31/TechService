@@ -23,8 +23,12 @@ state([
 ]);
 
 rules([
-    'title' => 'required|min:5',
-    'description' => 'required|min:10',
+    'title' => 'required|string|min:5|max:255',
+    'description' => 'required|string|min:10|max:10000',
+    'location' => 'nullable|string|max:255',
+    'maintenance_type' => 'nullable|string|max:255',
+    'impact' => ['required', 'in:'.implode(',', array_column(TicketImpact::cases(), 'value'))],
+    'urgency' => ['required', 'in:'.implode(',', array_column(TicketUrgency::cases(), 'value'))],
     'priority' => ['required', 'in:'.implode(',', array_column(TicketPriority::cases(), 'value'))],
     'category' => ['required', 'in:'.implode(',', array_column(TicketCategory::cases(), 'value'))],
     'equipment_id' => [
@@ -77,19 +81,19 @@ $equipments = computed(fn () => Equipment::query()->visibleToUser(auth()->user()
 ?>
 <div>
     <div class="flex flex-col gap-6">
-        <flux:heading size="xl">{{ __('Editar Ticket') }} #{{ $ticket->id }}</flux:heading>
+        <x-workspace-heading :title="__('Editar Ticket').' #'.$ticket->id" />
 
         <div class="grid lg:grid-cols-3 gap-8">
             <div class="lg:col-span-2 space-y-6">
                 @if ($errors->any())
                     <div
-                        class="flex items-center gap-3 bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg text-sm">
+                        class="flex items-center gap-3 bg-signal-error/10 border border-signal-error/30 text-signal-error px-4 py-3 rounded-lg text-sm">
                         <flux:icon name="exclamation-triangle" size="sm" />
                         {{ $errors->first() }}
                     </div>
                 @endif
 
-                <flux:card class="bg-zinc-900 border-zinc-800 space-y-4">
+                <flux:card class="bg-signal-surface border-signal-border space-y-4">
                     <flux:input wire:model="title" label="{{ __('Título') }}" required />
                     <flux:textarea wire:model="description" label="{{ __('Descripción') }}" rows="6" required />
 
@@ -116,7 +120,7 @@ $equipments = computed(fn () => Equipment::query()->visibleToUser(auth()->user()
             </div>
 
             <div class="space-y-6">
-                <flux:card class="bg-zinc-900 border-zinc-800 space-y-4">
+                <flux:card class="bg-signal-surface border-signal-border space-y-4">
                     <flux:heading size="md">{{ __('Prioridad') }}</flux:heading>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($this->priorities as $priorityOption)
@@ -124,9 +128,9 @@ $equipments = computed(fn () => Equipment::query()->visibleToUser(auth()->user()
                                 wire:click="$set('priority', '{{ $priorityOption->value }}')"
                                 class="px-4 py-2 rounded-lg text-xs font-bold transition-all border-2 {{ $priorityOption->value === $this->priority ? 'scale-105 shadow-lg' : 'opacity-50' }}
                                 {{ match ($priorityOption) {
-                                    TicketPriority::Alta => 'bg-red-500/10 text-red-500 border-red-500',
-                                    TicketPriority::Media => 'bg-yellow-500/10 text-yellow-500 border-yellow-500',
-                                    TicketPriority::Baja => 'bg-green-500/10 text-green-500 border-green-500',
+                                    TicketPriority::Alta => 'bg-signal-error/10 text-signal-error border-signal-error',
+                                    TicketPriority::Media => 'bg-signal-warning/10 text-signal-warning border-signal-warning',
+                                    TicketPriority::Baja => 'bg-signal-success/10 text-signal-success border-signal-success',
                                 } }}">
                                 {{ strtoupper($priorityOption->label()) }}
                             </button>
@@ -134,19 +138,19 @@ $equipments = computed(fn () => Equipment::query()->visibleToUser(auth()->user()
                     </div>
                 </flux:card>
 
-                <flux:card class="bg-zinc-900 border-zinc-800 space-y-4">
+                <flux:card class="bg-signal-surface border-signal-border space-y-4">
                     <flux:heading size="md">{{ __('Categoría') }}</flux:heading>
                     <div class="grid gap-3">
                         @foreach ($this->categories as $categoryOption)
                             <button type="button"
                                 wire:click="$set('category', '{{ $categoryOption->value }}')"
-                                class="flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left {{ $categoryOption->value === $this->category ? 'bg-blue-500/10 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.2)]' : 'bg-transparent border-zinc-800 hover:border-zinc-700' }}">
+                                class="flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left {{ $categoryOption->value === $this->category ? 'bg-signal-accent/10 border-signal-accent' : 'bg-transparent border-signal-border hover:border-signal-accent/60' }}">
                                 <div
-                                    class="p-2 rounded-lg bg-zinc-800 {{ $categoryOption->value === $this->category ? 'text-blue-500' : 'text-zinc-500' }}">
+                                    class="p-2 rounded-lg bg-signal-elevated {{ $categoryOption->value === $this->category ? 'text-signal-accent' : 'text-signal-muted' }}">
                                     <flux:icon :name="$categoryOption->icon()" size="sm" />
                                 </div>
                                 <flux:text
-                                    class="font-medium {{ $categoryOption->value === $this->category ? 'text-zinc-100' : 'text-zinc-400' }}">
+                                    class="font-medium {{ $categoryOption->value === $this->category ? 'text-signal-ink' : 'text-signal-muted' }}">
                                     {{ $categoryOption->label() }}
                                 </flux:text>
                             </button>
@@ -154,7 +158,7 @@ $equipments = computed(fn () => Equipment::query()->visibleToUser(auth()->user()
                     </div>
                 </flux:card>
 
-                <flux:card class="bg-zinc-900 border-zinc-800 space-y-4">
+                <flux:card class="bg-signal-surface border-signal-border space-y-4">
                     <flux:heading size="md">{{ __('Triage operativo') }}</flux:heading>
                     <flux:select wire:model="impact" label="{{ __('Impacto') }}">
                         @foreach (TicketImpact::cases() as $impactOption)
@@ -168,7 +172,7 @@ $equipments = computed(fn () => Equipment::query()->visibleToUser(auth()->user()
                     </flux:select>
                 </flux:card>
 
-                <flux:card class="bg-zinc-900 border-zinc-800 space-y-4">
+                <flux:card class="bg-signal-surface border-signal-border space-y-4">
                     <flux:heading size="md">{{ __('Tipo de Mantenimiento') }}</flux:heading>
                     <flux:select wire:model="maintenance_type">
                         <x-slot name="prefix">

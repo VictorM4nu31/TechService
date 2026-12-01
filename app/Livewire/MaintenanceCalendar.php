@@ -76,6 +76,7 @@ class MaintenanceCalendar extends Component
             ->visibleTo(auth()->user())
             ->with(['equipment'])
             ->get()
+            ->toBase()
             ->map(fn (Ticket $ticket): array => [
                 'id' => $ticket->id,
                 'title' => $ticket->title,
@@ -91,6 +92,7 @@ class MaintenanceCalendar extends Component
                 ->whereBetween('next_run_at', [$startDate, $endDate])
                 ->with(['equipment'])
                 ->get()
+                ->toBase()
                 ->map(fn (MaintenanceSchedule $schedule): array => [
                     'id' => $schedule->id,
                     'title' => $schedule->name,

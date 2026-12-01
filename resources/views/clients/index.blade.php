@@ -1,26 +1,20 @@
 <x-layouts::app :title="__('Clientes')">
-    <div class="flex flex-col gap-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <flux:heading size="xl" level="1">{{ __('Clientes Externos') }}</flux:heading>
-                <flux:subheading>
-                    {{ __('Gestiona las empresas y personas que reciben tus servicios de mantenimiento.') }}
-                </flux:subheading>
-            </div>
+    <div class="workspace-page">
+        <x-workspace-heading :title="__('Clientes Externos')" :description="__('Gestiona las empresas y personas que reciben tus servicios de mantenimiento.')">
             <flux:button icon="plus" variant="primary" :href="route('clients.create')" wire:navigate>
                 {{ __('Nuevo Cliente') }}
             </flux:button>
-        </div>
+        </x-workspace-heading>
 
         @if (session('status'))
             <div
-                class="flex items-center gap-3 bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-lg text-sm">
+                class="flex items-center gap-3 bg-signal-success/10 border border-signal-success/30 text-signal-success px-4 py-3 rounded-lg text-sm">
                 <flux:icon name="check-circle" size="sm" />
                 {{ session('status') }}
             </div>
         @endif
 
-        <flux:card class="p-0 overflow-x-auto">
+        <flux:card class="signal-panel overflow-x-auto p-0">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Nombre') }}</flux:table.column>
@@ -39,13 +33,13 @@
                                     {{ $client->name }}
                                 </flux:link>
                             </flux:table.cell>
-                            <flux:table.cell class="text-zinc-400">
+                            <flux:table.cell class="text-signal-muted">
                                 {{ $client->contact_email ?? '—' }}
                             </flux:table.cell>
-                            <flux:table.cell class="text-zinc-400">
+                            <flux:table.cell class="text-signal-muted">
                                 {{ $client->contact_phone ?? '—' }}
                             </flux:table.cell>
-                            <flux:table.cell class="text-zinc-400 font-mono text-xs">
+                            <flux:table.cell class="text-signal-muted font-mono text-xs">
                                 {{ $client->tax_id ?? '—' }}
                             </flux:table.cell>
                             <flux:table.cell>
@@ -53,24 +47,28 @@
                             </flux:table.cell>
                             <flux:table.cell>
                                 <div class="flex items-center gap-2">
-                                    <flux:button size="sm" variant="ghost" icon="pencil-square"
-                                        :href="route('clients.edit', $client)" wire:navigate x-data
-                                        x-tooltip="'{{ __('Editar') }}'" />
-                                    <form method="POST" action="{{ route('clients.destroy', $client) }}"
-                                        onsubmit="return confirm('{{ __('¿Eliminar este cliente? Se desvinculará de todos sus equipos.') }}')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <flux:button size="sm" variant="ghost" icon="trash" type="submit"
-                                            class="text-red-500 hover:text-red-400" x-data
-                                            x-tooltip="'{{ __('Eliminar') }}'" />
-                                    </form>
+                                    @can('update', $client)
+                                        <flux:button size="sm" variant="ghost" icon="pencil-square"
+                                            :href="route('clients.edit', $client)" wire:navigate x-data
+                                            x-tooltip="'{{ __('Editar') }}'" />
+                                    @endcan
+                                    @can('delete', $client)
+                                        <form method="POST" action="{{ route('clients.destroy', $client) }}"
+                                            onsubmit="return confirm('{{ __('¿Eliminar este cliente? Se desvinculará de todos sus equipos.') }}')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <flux:button size="sm" variant="ghost" icon="trash" type="submit"
+                                                class="text-signal-error hover:text-signal-error/80" x-data
+                                                x-tooltip="'{{ __('Eliminar') }}'" />
+                                        </form>
+                                    @endcan
                                 </div>
                             </flux:table.cell>
                         </flux:table.row>
                     @empty
                         <flux:table.row>
                             <flux:table.cell colspan="6" class="text-center py-12">
-                                <div class="flex flex-col items-center gap-3 text-zinc-500">
+                                <div class="flex flex-col items-center gap-3 text-signal-muted">
                                     <flux:icon name="building-office" size="lg" />
                                     <flux:text>{{ __('No hay clientes registrados.') }}</flux:text>
                                     <flux:button size="sm" variant="primary" :href="route('clients.create')" wire:navigate>

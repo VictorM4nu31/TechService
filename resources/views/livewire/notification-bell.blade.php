@@ -3,7 +3,7 @@
         <flux:button variant="ghost" icon="bell" class="relative w-full justify-start text-signal-muted hover:text-signal-ink">
             {{ __('Notificaciones') }}
             @if($unreadCount > 0)
-                <span class="ml-auto flex size-5 items-center justify-center rounded-full bg-signal-error font-mono text-[10px] text-white">{{ min(9, $unreadCount) }}</span>
+                <span class="ml-auto flex size-5 items-center justify-center rounded-full bg-signal-error/15 font-mono text-[10px] font-semibold text-signal-error">{{ min(9, $unreadCount) }}</span>
             @endif
         </flux:button>
         <flux:menu class="w-80 border-signal-border bg-signal-elevated">

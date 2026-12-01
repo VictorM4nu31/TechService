@@ -1,16 +1,6 @@
 <div>
     <div class="mx-auto flex max-w-6xl flex-col gap-8">
-        {{-- Header --}}
-        <div class="flex flex-col gap-4 border-b border-signal-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-            <div class="space-y-3">
-                <p class="signal-kicker">{{ __('Entrada guiada') }}</p>
-                <flux:heading size="xl" level="1">{{ __('Reportar una incidencia') }}</flux:heading>
-                <flux:subheading class="max-w-2xl text-signal-muted">
-                    {{ __('Describe el síntoma, añade contexto y deja que el equipo técnico tome el siguiente paso.') }}
-                </flux:subheading>
-            </div>
-            <div class="font-mono text-[11px] uppercase tracking-wider text-signal-muted">{{ __('Paso 1 de 1 · Guardado al enviar') }}</div>
-        </div>
+        <x-workspace-heading :title="__('Reportar una incidencia')" :description="__('Describe qué ocurre y selecciona el equipo afectado si está en el inventario.')" />
 
         <div class="grid lg:grid-cols-3 gap-8">
             {{-- Main Form Content --}}
@@ -18,8 +8,7 @@
                 {{-- Información del Ticket --}}
                 <flux:card class="signal-panel space-y-6">
                     <div>
-                        <p class="signal-kicker">{{ __('Señal principal') }}</p>
-                        <flux:heading size="lg" class="mt-2">{{ __('Qué está ocurriendo') }}</flux:heading>
+                        <flux:heading size="lg" level="2">{{ __('Qué está ocurriendo') }}</flux:heading>
                         <flux:text size="sm" class="mt-1 text-signal-muted">
                             {{ __('Cuanto más concreto sea el síntoma, más rápido podrá diagnosticarse.') }}
                         </flux:text>
@@ -28,7 +17,7 @@
                     <div class="space-y-4 pt-4">
                         @if ($errors->any())
                             <div
-                                class="flex items-center gap-3 bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg text-sm">
+                                class="flex items-center gap-3 bg-signal-error/10 border border-signal-error/30 text-signal-error px-4 py-3 rounded-lg text-sm">
                                 <flux:icon name="exclamation-triangle" size="sm" />
                                 {{ $errors->first() }}
                             </div>
@@ -64,7 +53,7 @@
 
                     <div
                         class="relative mt-4 flex cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-signal-border p-12 transition-colors hover:border-signal-accent/60">
-                        <input type="file" wire:model="attachments" multiple
+                        <input type="file" wire:model="attachments" multiple accept=".png,.jpg,.jpeg,.pdf" aria-label="{{ __('Adjuntar archivos al ticket') }}"
                             class="absolute inset-0 opacity-0 cursor-pointer" />
                         <div class="rounded-lg bg-signal-canvas p-4 text-signal-accent">
                             <flux:icon name="arrow-up-tray" size="md" />
@@ -78,20 +67,22 @@
                         </div>
                     </div>
 
+                    <flux:text size="sm" wire:loading wire:target="attachments" role="status">{{ __('Cargando archivos…') }}</flux:text>
+
                     @if ($attachments)
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
                             @foreach ($attachments as $index => $attachment)
                                 <div class="relative group">
                                     <div
-                                        class="aspect-square rounded-lg bg-zinc-800 flex items-center justify-center p-2 text-zinc-500 overflow-hidden">
+                                        class="aspect-square rounded-lg bg-signal-elevated flex items-center justify-center p-2 text-signal-muted overflow-hidden">
                                         @if (str_contains($attachment->getMimeType(), 'image'))
-                                            <img src="{{ $attachment->temporaryUrl() }}" class="object-cover size-full" />
+                                            <img src="{{ $attachment->temporaryUrl() }}" alt="{{ $attachment->getClientOriginalName() }}" class="object-cover size-full" />
                                         @else
                                             <flux:icon name="document" size="lg" />
                                         @endif
                                     </div>
                                     <button type="button" wire:click="removeAttachment({{ $index }})"
-                                        class="absolute -top-2 -right-2 bg-zinc-900 shadow-lg text-red-500 rounded-full p-1">
+                                        class="absolute -top-2 -right-2 bg-signal-surface shadow-lg text-signal-error rounded-full p-1">
                                         <flux:icon name="x-mark" size="sm" />
                                     </button>
                                 </div>
@@ -111,9 +102,9 @@
                             <button type="button" wire:click="$set('priority', '{{ $priority->value }}')"
                                 class="px-4 py-2 rounded-lg text-xs font-bold transition-all border-2 {{ $priority->value === $this->priority ? 'scale-105 shadow-lg' : 'opacity-50' }}
                                 {{ match ($priority) {
-                                    \App\Enums\TicketPriority::Alta => 'bg-red-500/10 text-red-500 border-red-500',
-                                    \App\Enums\TicketPriority::Media => 'bg-yellow-500/10 text-yellow-500 border-yellow-500',
-                                    \App\Enums\TicketPriority::Baja => 'bg-green-500/10 text-green-500 border-green-500',
+                                    \App\Enums\TicketPriority::Alta => 'bg-signal-error/10 text-signal-error border-signal-error',
+                                    \App\Enums\TicketPriority::Media => 'bg-signal-warning/10 text-signal-warning border-signal-warning',
+                                    \App\Enums\TicketPriority::Baja => 'bg-signal-success/10 text-signal-success border-signal-success',
                                 } }}">
                                 {{ strtoupper($priority->label()) }}
                             </button>
@@ -147,13 +138,13 @@
                     <div class="grid gap-3">
                         @foreach ($categories as $category)
                             <button type="button" wire:click="$set('category', '{{ $category->value }}')"
-                                class="flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left {{ $category->value === $this->category ? 'bg-blue-500/10 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.2)]' : 'bg-transparent border-zinc-800 hover:border-zinc-700' }}">
+                                class="flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left {{ $category->value === $this->category ? 'bg-signal-accent/10 border-signal-accent' : 'bg-transparent border-signal-border hover:border-signal-accent/60' }}">
                                 <div
-                                    class="p-2 rounded-lg bg-zinc-800 {{ $category->value === $this->category ? 'text-blue-500' : 'text-zinc-500' }}">
+                                    class="p-2 rounded-lg bg-signal-elevated {{ $category->value === $this->category ? 'text-signal-accent' : 'text-signal-muted' }}">
                                     <flux:icon :name="$category->icon()" size="sm" />
                                 </div>
                                 <flux:text
-                                    class="font-medium {{ $category->value === $this->category ? 'text-zinc-100' : 'text-zinc-400' }}">
+                                    class="font-medium {{ $category->value === $this->category ? 'text-signal-ink' : 'text-signal-muted' }}">
                                     {{ $category->label() }}
                                 </flux:text>
                             </button>
@@ -193,8 +184,8 @@
                         <span wire:loading.remove wire:target="saveDraft">{{ __('Guardar borrador') }}</span>
                         <span wire:loading wire:target="saveDraft">{{ __('Guardando borrador...') }}</span>
                     </flux:button>
-                    <flux:button wire:click="save" wire:loading.attr="disabled" wire:target="save" variant="primary"
-                        class="w-full bg-signal-accent font-bold text-signal-ink shadow-lg shadow-signal-accent/10 hover:bg-signal-accent/85">
+                    <flux:button wire:click="save" wire:loading.attr="disabled" wire:target="save, attachments" variant="primary"
+                        class="w-full bg-signal-accent font-bold text-accent-foreground shadow-lg shadow-signal-accent/10 hover:bg-signal-accent/85">
                         <span wire:loading.remove wire:target="save">{{ __('Crear Ticket') }}</span>
                         <span wire:loading wire:target="save" class="flex items-center gap-2">
                             <flux:icon name="arrow-path" size="xs" class="animate-spin" />

@@ -1,37 +1,33 @@
 <x-layouts::app :title="__('Nuevo Equipo')">
-    <div class="flex flex-col gap-6 max-w-2xl">
-        <div>
-            <flux:heading size="xl" level="1">{{ __('Registrar Equipo') }}</flux:heading>
-            <flux:subheading>{{ __('Agrega un equipo a tu inventario para asociarlo a futuros tickets.') }}
-            </flux:subheading>
-        </div>
+    <div class="workspace-page max-w-3xl!">
+        <x-workspace-heading :title="__('Registrar Equipo')" :description="__('Agrega un equipo a tu inventario para asociarlo a futuros tickets.')" />
 
-        <flux:card class="bg-zinc-900 border-zinc-800 space-y-6">
+        <flux:card class="signal-panel space-y-6">
             <form method="POST" action="{{ route('equipment.store') }}" class="space-y-5">
                 @csrf
 
                 <flux:input name="name" label="{{ __('Nombre del Equipo *') }}"
                     placeholder="{{ __('Ej: Laptop de Contabilidad') }}" value="{{ old('name') }}" required />
-                @error('name') <flux:text class="text-red-400 text-xs mt-1">{{ $message }}</flux:text> @enderror
+                @error('name') <flux:text class="text-signal-error text-xs mt-1">{{ $message }}</flux:text> @enderror
 
                 <div class="grid md:grid-cols-2 gap-4">
                     <div>
                         <flux:input name="brand" label="{{ __('Marca') }}"
                             placeholder="{{ __('Ej: HP, Dell, Lenovo') }}" value="{{ old('brand') }}" />
-                        @error('brand') <flux:text class="text-red-400 text-xs mt-1">{{ $message }}</flux:text>
+                        @error('brand') <flux:text class="text-signal-error text-xs mt-1">{{ $message }}</flux:text>
                         @enderror
                     </div>
                     <div>
                         <flux:input name="model" label="{{ __('Modelo') }}" placeholder="{{ __('Ej: ProBook 440 G8') }}"
                             value="{{ old('model') }}" />
-                        @error('model') <flux:text class="text-red-400 text-xs mt-1">{{ $message }}</flux:text>
+                        @error('model') <flux:text class="text-signal-error text-xs mt-1">{{ $message }}</flux:text>
                         @enderror
                     </div>
                 </div>
 
                 <flux:input name="serial_number" label="{{ __('Número de Serie') }}"
                     placeholder="{{ __('Ej: SN-ABC12345') }}" value="{{ old('serial_number') }}" />
-                @error('serial_number') <flux:text class="text-red-400 text-xs mt-1">{{ $message }}</flux:text>
+                @error('serial_number') <flux:text class="text-signal-error text-xs mt-1">{{ $message }}</flux:text>
                 @enderror
 
                 <flux:select name="type" label="{{ __('Tipo de Equipo *') }}" required>
@@ -40,7 +36,7 @@
                         </flux:select.option>
                     @endforeach
                 </flux:select>
-                @error('type') <flux:text class="text-red-400 text-xs mt-1">{{ $message }}</flux:text> @enderror
+                @error('type') <flux:text class="text-signal-error text-xs mt-1">{{ $message }}</flux:text> @enderror
 
                 <div class="flex gap-3 pt-2">
                     <flux:button type="submit" variant="primary" class="flex-1">

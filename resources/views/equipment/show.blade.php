@@ -29,11 +29,13 @@
             </div>
 
             <div class="flex flex-wrap gap-3">
-                <flux:button :href="route('equipment.edit', $equipment)" wire:navigate variant="ghost" icon="pencil-square">
-                    {{ __('Editar ficha') }}
-                </flux:button>
+                @can('update', $equipment)
+                    <flux:button :href="route('equipment.edit', $equipment)" wire:navigate variant="ghost" icon="pencil-square">
+                        {{ __('Editar ficha') }}
+                    </flux:button>
+                @endcan
                 <flux:button variant="primary" :href="route('tickets.create', ['equipment' => $equipment->id])" wire:navigate icon="plus"
-                    class="bg-signal-accent text-signal-ink hover:bg-signal-accent/85">
+                    class="bg-signal-accent text-accent-foreground hover:bg-signal-accent/85">
                     {{ __('Abrir incidencia') }}
                 </flux:button>
             </div>

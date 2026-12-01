@@ -4,9 +4,21 @@ use App\Models\User;
 use Livewire\Livewire;
 
 test('profile page is displayed', function () {
-    $this->actingAs($user = User::factory()->create());
+    $this->actingAs(User::factory()->create());
 
-    $this->get(route('profile.edit'))->assertOk();
+    $this->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee(route('appearance.edit'))
+        ->assertSee('window.Flux = { ...window.Flux, applyAppearance }', false)
+        ->assertSee("preferences.includes(preference) ? preference : 'light'", false);
+});
+
+test('appearance settings offer light dark and system modes', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('appearance.edit'))
+        ->assertOk()
+        ->assertSee('x-model="$flux.appearance"', false)
+        ->assertSeeInOrder([__('Light'), __('Dark'), __('System')]);
 });
 
 test('profile information can be updated', function () {

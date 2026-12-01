@@ -1,5 +1,45 @@
+@php
+    $user = auth()->user();
+    $isStaff = $user->hasAnyRole(['Admin', 'Agente']);
+    $isClient = $user->hasRole('Cliente');
+    $filters = array_filter(request()->only(['status', 'category', 'search', 'focus']), fn ($value) => filled($value));
+    $openTickets = request()->routeIs('tickets.index') && $filters === ['status' => 'Abierto'];
+    $overdueTickets = request()->routeIs('tickets.index') && $filters === ['focus' => 'overdue'];
+    $urgentTickets = $isStaff && request()->routeIs('tickets.index') && $filters === ['category' => 'Emergencia'];
+
+    $home = [__('Panel de control'), 'squares-2x2', route('dashboard'), request()->routeIs('dashboard')];
+    $support = [
+        [$isClient ? __('Mis solicitudes') : __('Todos los tickets'), 'ticket', route('tickets.index'), request()->routeIs('tickets.index', 'tickets.show', 'tickets.edit') && ! $openTickets && ! $urgentTickets && ! $overdueTickets, $sidebarStats['total']],
+        [$isClient ? __('Nueva solicitud') : __('Nuevo ticket'), 'plus-circle', route('tickets.create'), request()->routeIs('tickets.create')],
+        [__('SLA vencido'), 'clock', route('tickets.index', ['focus' => 'overdue']), $overdueTickets],
+        [$isClient ? __('Solicitudes abiertas') : __('Tickets abiertos'), 'clock', route('tickets.index', ['status' => 'Abierto']), $openTickets, $sidebarStats['open']],
+    ];
+
+    $assets = [
+        [$isClient ? __('Mis equipos') : __('Inventario'), 'cpu-chip', route('equipment.index'), request()->routeIs('equipment.*')],
+        [$isClient ? __('Mi calendario') : __('Calendario'), 'calendar', route('calendar'), request()->routeIs('calendar')],
+    ];
+
+    $directory = [];
+
+    if ($isStaff) {
+        $support[] = [__('Emergencias'), 'fire', route('tickets.index', ['category' => 'Emergencia']), $urgentTickets];
+        $assets[] = [__('Programaciones'), 'clipboard-document-list', route('maintenance-schedules.index'), request()->routeIs('maintenance-schedules.*')];
+        $directory = [
+            [__('Clientes'), 'building-office', route('clients.index'), request()->routeIs('clients.*')],
+            [__('Plantilla técnica'), 'user-group', route('teams.index'), request()->routeIs('teams.index')],
+        ];
+    }
+
+    $navigation = [
+        __('Soporte') => $support,
+        __('Equipos y mantenimiento') => $assets,
+        __('Directorio') => $directory,
+    ];
+    $quickLinks = [$home, ...$support, ...$assets, ...$directory, [__('Settings'), 'cog-6-tooth', route('profile.edit')]];
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     @include('partials.head')
@@ -10,149 +50,46 @@
     @keydown.window.meta.k.prevent="openCommand()"
     @keydown.window.ctrl.k.prevent="openCommand()"
     @keydown.window.escape="closeCommand()">
-    <a href="#main-content" class="sr-only fixed left-4 top-4 z-[70] rounded-lg bg-signal-accent px-4 py-2 text-sm font-semibold text-signal-ink focus:not-sr-only focus:outline-hidden focus:ring-2 focus:ring-signal-ink">
+    <a href="#main-content" class="sr-only fixed left-4 top-4 z-[70] rounded-lg bg-signal-accent px-4 py-2 text-sm font-semibold text-accent-foreground focus:not-sr-only focus:outline-hidden focus:ring-2 focus:ring-signal-ink">
         {{ __('Saltar al contenido') }}
     </a>
     <flux:sidebar sticky collapsible="mobile"
-        class="border-e border-signal-border bg-signal-surface dark:border-signal-border dark:bg-signal-surface">
-        <flux:sidebar.header class="pb-2!">
+        class="border-e border-signal-border bg-signal-elevated dark:bg-signal-elevated data-flux-sidebar-on-mobile:data-flux-sidebar-collapsed-mobile:invisible">
+        <flux:sidebar.header class="mb-3 border-b border-signal-border pb-5!">
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
-            <flux:sidebar.collapse class="lg:hidden" />
+            <flux:sidebar.toggle class="lg:hidden" icon="x-mark" aria-label="{{ __('Cerrar navegación') }}" />
         </flux:sidebar.header>
 
-        <style>
-            /* Hide scrollbar for Chrome, Safari and Opera */
-            [data-flux-sidebar] nav::-webkit-scrollbar,
-            [data-flux-sidebar]::-webkit-scrollbar {
-                display: none;
-            }
-            /* Hide scrollbar for IE, Edge and Firefox */
-            [data-flux-sidebar] nav,
-            [data-flux-sidebar] {
-                -ms-overflow-style: none;  /* IE and Edge */
-                scrollbar-width: none;  /* Firefox */
-            }
-        </style>
-
-        <div class="px-3 pb-3">
-            <div class="flex items-center gap-2 rounded-lg border border-signal-border bg-signal-canvas px-3 py-2 text-xs text-signal-muted">
-                <span class="size-2 rounded-full bg-signal-success shadow-[0_0_0_3px_rgba(98,211,154,0.12)]"></span>
-                <span>{{ __('Operación estable') }}</span>
-                <span class="ml-auto font-mono text-[10px] text-signal-muted">{{ now()->format('H:i') }}</span>
-            </div>
-        </div>
-
-        <div class="px-3 pb-2">
+        <div class="px-1 pb-2 lg:hidden">
             <button type="button" @click="openCommand()" class="signal-focus flex w-full items-center justify-between gap-3 rounded-lg border border-signal-border bg-signal-canvas px-3 py-2 text-left text-xs text-signal-muted transition-colors hover:border-signal-accent/60 hover:text-signal-ink">
                 <span class="flex items-center gap-2"><flux:icon name="magnifying-glass" size="xs" /> {{ __('Buscar o ejecutar') }}</span>
                 <kbd class="rounded border border-signal-border px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
             </button>
         </div>
 
-        <div class="px-3 pb-2">
+        <div class="px-1 pb-2">
             <livewire:notification-bell />
         </div>
 
         <flux:sidebar.nav class="gap-y-1">
-            {{-- Sección: General --}}
-            <flux:sidebar.group :heading="__('General')" class="grid text-xs font-semibold uppercase tracking-wider text-signal-muted">
-                <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
-                    :current="request()->routeIs('dashboard')" wire:navigate>
-                    {{ __('Panel de Control') }}
-                </flux:sidebar.item>
-            </flux:sidebar.group>
+            <flux:sidebar.item :icon="$home[1]" :href="$home[2]" :current="$home[3]" wire:navigate>
+                {{ $home[0] }}
+            </flux:sidebar.item>
 
-            {{-- Sección: Soporte Técnico --}}
-            <flux:sidebar.group :heading="auth()->user()->hasRole('Cliente') ? __('Soporte') : __('Soporte Técnico')" class="mt-2 grid text-xs font-semibold uppercase tracking-wider text-signal-muted">
-                @role('Cliente')
-                <flux:sidebar.item icon="ticket" :href="route('tickets.index')"
-                    :current="request()->routeIs('tickets.index') && !request()->hasAny(['status', 'category', 'search'])" wire:navigate>
-                    {{ __('Mis Solicitudes') }}
-                    <flux:badge variant="light" color="blue" class="ml-auto" size="sm">{{ $sidebarStats['total'] }}
-                    </flux:badge>
-                </flux:sidebar.item>
-                <flux:sidebar.item icon="plus-circle" :href="route('tickets.create')"
-                    :current="request()->routeIs('tickets.create')" wire:navigate>
-                    {{ __('Nueva Solicitud') }}
-                </flux:sidebar.item>
-                @else
-                <flux:sidebar.item icon="ticket" :href="route('tickets.index')"
-                    :current="request()->routeIs('tickets.index') && !request()->hasAny(['status', 'category', 'search'])" wire:navigate>
-                    {{ __('Todos los Tickets') }}
-                    <flux:badge variant="light" color="blue" class="ml-auto" size="sm">{{ $sidebarStats['total'] }}
-                    </flux:badge>
-                </flux:sidebar.item>
-                <flux:sidebar.item icon="plus" :href="route('tickets.create')"
-                    :current="request()->routeIs('tickets.create')" wire:navigate>
-                    {{ __('Nuevo Ticket') }}
-                </flux:sidebar.item>
-                @endrole
-            </flux:sidebar.group>
-
-            {{-- Sección de Accesos Directos --}}
-            <flux:sidebar.group :heading="auth()->user()->hasRole('Cliente') ? __('Mis Pendientes') : __('Accesos Directos')"
-                class="mt-2 grid text-xs font-semibold uppercase tracking-wider text-signal-muted">
-                @role('Cliente')
-                <flux:sidebar.item icon="clock" :href="route('tickets.index', ['status' => 'Abierto'])" wire:navigate>
-                    {{ __('Tickets Abiertos') }}
-                    <flux:badge variant="light" color="blue" class="ml-auto" size="sm">{{ $sidebarStats['open'] }}
-                    </flux:badge>
-                </flux:sidebar.item>
-                @else
-                <flux:sidebar.item icon="clock" :href="route('tickets.index', ['status' => 'Abierto'])" wire:navigate>
-                    {{ __('Tickets Abiertos') }}
-                    <flux:badge variant="light" color="blue" class="ml-auto" size="sm">{{ $sidebarStats['open'] }}
-                    </flux:badge>
-                </flux:sidebar.item>
-                <flux:sidebar.item icon="fire" :href="route('tickets.index', ['category' => 'Emergencia'])" wire:navigate>
-                    {{ __('Atención Urgente') }}
-                </flux:sidebar.item>
-                @endrole
-            </flux:sidebar.group>
-
-            {{-- Sección: Gestión CMMS / Equipos y Mantenimiento --}}
-            <flux:sidebar.group :heading="auth()->user()->hasRole('Cliente') ? __('Equipos y Mantenimiento') : __('Gestión CMMS')"
-                class="mt-2 grid text-xs font-semibold uppercase tracking-wider text-signal-muted">
-                <flux:sidebar.item icon="cpu-chip" :href="route('equipment.index')"
-                    :current="request()->routeIs('equipment.*')" wire:navigate>
-                    {{ auth()->user()->hasRole('Cliente') ? __('Mis Equipos') : __('Inventario de Equipos') }}
-                </flux:sidebar.item>
-
-                @hasanyrole('Admin|Agente')
-                <flux:sidebar.item icon="building-office" :href="route('clients.index')"
-                    :current="request()->routeIs('clients.*')" wire:navigate>
-                    {{ __('Directorio de Clientes') }}
-                </flux:sidebar.item>
-                @endhasanyrole
-
-                <flux:sidebar.item icon="calendar" :href="route('calendar')" :current="request()->routeIs('calendar')"
-                    wire:navigate>
-                    {{ auth()->user()->hasRole('Cliente') ? __('Mi Calendario') : __('Calendario de Mtto.') }}
-                </flux:sidebar.item>
-
-                @hasanyrole('Admin|Agente')
-                <flux:sidebar.item icon="clipboard-document-list" :href="route('maintenance-schedules.index')"
-                    :current="request()->routeIs('maintenance-schedules.*')" wire:navigate>
-                    {{ __('Programaciones') }}
-                </flux:sidebar.item>
-                @endhasanyrole
-            </flux:sidebar.group>
-
-            {{-- Sección: Administración --}}
-            @hasanyrole('Admin|Agente')
-            <flux:sidebar.group :heading="__('Administración')"
-                class="mt-2 grid text-xs font-semibold uppercase tracking-wider text-signal-muted">
-                <flux:sidebar.item icon="user-group" :href="route('teams.index')"
-                    :current="request()->routeIs('teams.index')" wire:navigate>
-                    {{ __('Plantilla Técnica') }}
-                </flux:sidebar.item>
-                @role('Admin')
-                <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>
-                    {{ __('Mi Perfil') }}
-                </flux:sidebar.item>
-                @endrole
-            </flux:sidebar.group>
-            @endhasanyrole
+            @foreach ($navigation as $heading => $items)
+                @if ($items)
+                    <flux:sidebar.group :heading="$heading" class="mt-2 grid">
+                        @foreach ($items as $item)
+                            <flux:sidebar.item :icon="$item[1]" :href="$item[2]" :current="$item[3]" wire:navigate>
+                                {{ $item[0] }}
+                                @isset($item[4])
+                                    <flux:badge variant="light" color="zinc" class="ml-auto" size="sm">{{ $item[4] }}</flux:badge>
+                                @endisset
+                            </flux:sidebar.item>
+                        @endforeach
+                    </flux:sidebar.group>
+                @endif
+            @endforeach
         </flux:sidebar.nav>
 
         <flux:spacer />
@@ -161,9 +98,19 @@
     </flux:sidebar>
 
 
+    <flux:header class="workspace-topbar hidden border-b border-signal-border bg-signal-surface lg:flex">
+        <span class="truncate text-sm font-medium text-signal-ink">{{ $title ?? __('TechService') }}</span>
+        <flux:spacer />
+        <flux:button variant="ghost" size="sm" icon="magnifying-glass" @click="openCommand()">
+            {{ __('Buscar o ejecutar') }}
+        </flux:button>
+    </flux:header>
+
     <!-- Mobile User Menu -->
     <flux:header class="border-b border-signal-border bg-signal-surface lg:hidden">
-        <flux:sidebar.toggle class="lg:hidden" icon="bars-3" inset="left" />
+        <flux:sidebar.toggle class="lg:hidden" icon="bars-3" inset="left" aria-label="{{ __('Abrir navegación') }}" />
+
+        <x-app-logo href="{{ route('dashboard') }}" class="ms-2" wire:navigate />
 
         <flux:spacer />
 
@@ -221,27 +168,13 @@
                 </div>
             </div>
             <nav class="max-h-[min(28rem,60vh)] overflow-y-auto p-2" aria-label="{{ __('Acciones rápidas') }}">
-                <p class="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-signal-muted">{{ __('Ir a') }}</p>
-                <a x-show="!commandQuery || '{{ __('Panel de Control') }}'.toLowerCase().includes(commandQuery.toLowerCase())" href="{{ route('dashboard') }}" wire:navigate @click="closeCommand()" class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
-                    <flux:icon name="squares-2x2" size="sm" class="text-signal-info" /> {{ __('Panel de Control') }}
-                </a>
-                <a x-show="!commandQuery || '{{ __('Todos los Tickets') }}'.toLowerCase().includes(commandQuery.toLowerCase())" href="{{ route('tickets.index') }}" wire:navigate @click="closeCommand()" class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
-                    <flux:icon name="ticket" size="sm" class="text-signal-warning" /> {{ __('Todos los Tickets') }}
-                </a>
-                <a x-show="!commandQuery || '{{ __('Reportar incidencia') }}'.toLowerCase().includes(commandQuery.toLowerCase())" href="{{ route('tickets.create') }}" wire:navigate @click="closeCommand()" class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
-                    <flux:icon name="plus-circle" size="sm" class="text-signal-accent" /> {{ __('Reportar incidencia') }}
-                </a>
-                <a x-show="!commandQuery || '{{ __('Inventario de Equipos') }}'.toLowerCase().includes(commandQuery.toLowerCase())" href="{{ route('equipment.index') }}" wire:navigate @click="closeCommand()" class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
-                    <flux:icon name="cpu-chip" size="sm" class="text-signal-success" /> {{ __('Inventario de Equipos') }}
-                </a>
-                <a x-show="!commandQuery || '{{ __('Calendario') }}'.toLowerCase().includes(commandQuery.toLowerCase())" href="{{ route('calendar') }}" wire:navigate @click="closeCommand()" class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
-                    <flux:icon name="calendar" size="sm" class="text-signal-secondary" /> {{ __('Calendario') }}
-                </a>
-                @hasanyrole('Admin|Agente')
-                    <a x-show="!commandQuery || '{{ __('Programaciones') }}'.toLowerCase().includes(commandQuery.toLowerCase())" href="{{ route('maintenance-schedules.index') }}" wire:navigate @click="closeCommand()" class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
-                        <flux:icon name="clipboard-document-list" size="sm" class="text-signal-info" /> {{ __('Programaciones') }}
+                @foreach ($quickLinks as $item)
+                    <a x-show="@js($item[0]).toLocaleLowerCase().includes(commandQuery.trim().toLocaleLowerCase())"
+                        href="{{ $item[2] }}" wire:navigate @click="closeCommand()"
+                        class="signal-focus flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-signal-ink hover:bg-signal-canvas">
+                        <flux:icon :name="$item[1]" size="sm" class="text-signal-accent" /> {{ $item[0] }}
                     </a>
-                @endhasanyrole
+                @endforeach
             </nav>
             <div class="border-t border-signal-border px-4 py-3 text-xs text-signal-muted">{{ __('Usa ⌘K o Ctrl+K para abrir esta búsqueda desde cualquier pantalla.') }}</div>
         </div>

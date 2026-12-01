@@ -6,7 +6,10 @@ use Laravel\Fortify\Features;
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
 
-    $response->assertOk();
+    $response->assertOk()
+        ->assertSee('signal-brand-panel', false)
+        ->assertSee('Mona+Sans', false)
+        ->assertSee("preferences.includes(preference) ? preference : 'light'", false);
 });
 
 test('users can authenticate using the login screen', function () {

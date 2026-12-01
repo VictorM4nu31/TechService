@@ -17,7 +17,7 @@ class EquipmentController extends Controller
 
         $equipment = Equipment::query()
             ->when(! $user->hasAnyRole(['Admin', 'Agente']), fn ($q) => $q->where('user_id', $user->id))
-            ->withCount('tickets')
+            ->withCount(['tickets' => fn ($query) => $query->visibleTo($user)])
             ->with('owner')
             ->latest()
             ->paginate(15);
@@ -45,7 +45,12 @@ class EquipmentController extends Controller
     public function show(Equipment $equipment): View
     {
         $this->authorize('view', $equipment);
-        $equipment->load(['tickets', 'owner', 'client', 'maintenanceSchedules']);
+        $equipment->load([
+            'tickets' => fn ($query) => $query->visibleTo(Auth::user()),
+            'owner',
+            'client',
+            'maintenanceSchedules',
+        ]);
 
         return view('equipment.show', compact('equipment'));
     }

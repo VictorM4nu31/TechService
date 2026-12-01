@@ -13,16 +13,29 @@ class TicketController extends Controller
 {
     public function index(Request $request): View
     {
+        $filters = [];
+        foreach (['search', 'status', 'category'] as $filter) {
+            $value = $request->query->all()[$filter] ?? null;
+            $filters[$filter] = is_string($value) ? $value : '';
+        }
+
+        $focus = $request->query->all()['focus'] ?? null;
+        $filters['focus'] = in_array($focus, ['overdue', 'unassigned'], true) ? $focus : '';
+
         $tickets = Ticket::query()
-            ->when($request->status, fn ($q) => $q->where('status', $request->status))
-            ->when($request->category, fn ($q) => $q->where('category', $request->category))
-            ->when($request->search, function ($query, string $search): void {
-                $query->where(function ($searchQuery) use ($search): void {
+            ->when($filters['focus'] === 'overdue', fn ($query) => $query->overdue()->orderByDeadline())
+            ->when($filters['focus'] === 'unassigned', fn ($query) => $query->unassigned())
+            ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
+            ->when($filters['category'] !== '', fn ($query) => $query->where('category', $filters['category']))
+            ->when($filters['search'] !== '', function ($query) use ($filters): void {
+                $search = $filters['search'];
+                $ticketId = filter_var(ltrim($search, '#'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                $query->where(function ($searchQuery) use ($search, $ticketId): void {
                     $searchQuery
                         ->where('title', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%")
                         ->orWhere('location', 'like', "%{$search}%")
-                        ->orWhere('id', $search)
+                        ->when($ticketId !== false, fn ($query) => $query->orWhere('id', $ticketId))
                         ->orWhereHas('equipment', fn ($equipmentQuery) => $equipmentQuery
                             ->where('name', 'like', "%{$search}%")
                             ->orWhere('serial_number', 'like', "%{$search}%"));
@@ -31,7 +44,8 @@ class TicketController extends Controller
             ->visibleTo(auth()->user())
             ->with(['creator', 'assignee', 'equipment'])
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->appends(array_filter($filters, fn (string $value): bool => $value !== ''));
 
         $savedViews = SavedView::query()
             ->where(function ($query): void {
@@ -40,7 +54,7 @@ class TicketController extends Controller
             ->latest()
             ->get();
 
-        return view('tickets.index', compact('tickets', 'savedViews'));
+        return view('tickets.index', compact('tickets', 'savedViews', 'filters'));
     }
 
     public function storeView(StoreSavedViewRequest $request): RedirectResponse
@@ -71,6 +85,7 @@ class TicketController extends Controller
             'creator',
             'assignee',
             'equipment',
+            'media',
             'comments' => fn ($query) => $query->with(['user', 'media'])->latest()->limit(50),
         ]);
 

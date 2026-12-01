@@ -1,0 +1,13 @@
+:root {
+    --brand-font-sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --brand-font-mono: "Geist Mono", ui-monospace, monospace;
+    --brand-ivory: #f8f6ef;
+    --brand-paper: #fffcf5;
+    --brand-sage: #e6ebdc;
+    --brand-forest: #242e25;
+    --brand-ink: #20241e;
+    --brand-muted: #454b41;
+    --brand-rule: #d8d9ce;
+    --brand-terracotta: #943d27;
+    --brand-on-terracotta: #fff9f1;
+}

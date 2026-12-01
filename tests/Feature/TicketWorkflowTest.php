@@ -2,6 +2,7 @@
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Livewire\TicketCreate;
 use App\Models\Equipment;
 use App\Models\Ticket;
 use App\Models\User;
@@ -26,6 +27,8 @@ test('guardar la edición de un ticket no lanza error de enum', function () {
     $this->actingAs($admin);
 
     Livewire::test('tickets.edit', ['ticket' => $ticket->fresh()])
+        ->assertSeeHtml('<h1')
+        ->assertSee('Editar Ticket #'.$ticket->id)
         ->assertSet('priority', 'Alta')
         ->set('title', 'Título actualizado correctamente')
         ->set('priority', 'Baja')
@@ -104,7 +107,7 @@ test('un cliente no puede asociar el equipo de otro cliente al crear', function 
 
     $this->actingAs($client);
 
-    Livewire::test(\App\Livewire\TicketCreate::class)
+    Livewire::test(TicketCreate::class)
         ->set('equipment_id', $foreignEquipment->id)
         ->set('title', 'Problema con equipo externo')
         ->set('description', 'Descripción suficientemente larga para validar el formulario.')
@@ -118,7 +121,7 @@ test('el equipo se preselecciona al abrir el formulario con el parámetro equipm
 
     $this->actingAs($client);
 
-    Livewire::test(\App\Livewire\TicketCreate::class, ['equipment' => $equipment->id])
+    Livewire::test(TicketCreate::class, ['equipment' => $equipment->id])
         ->assertSet('equipment_id', $equipment->id);
 });
 

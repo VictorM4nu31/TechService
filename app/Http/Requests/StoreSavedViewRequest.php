@@ -17,6 +17,7 @@ class StoreSavedViewRequest extends FormRequest
             'name' => ['required', 'string', 'max:80'],
             'filters' => ['required', 'array'],
             'filters.search' => ['nullable', 'string', 'max:255'],
+            'filters.focus' => ['nullable', 'in:overdue,unassigned'],
             'filters.status' => ['nullable', 'string', 'max:40'],
             'filters.category' => ['nullable', 'string', 'max:40'],
         ];

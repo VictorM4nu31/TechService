@@ -1,25 +1,20 @@
 <x-layouts::app :title="__('Mis Equipos')">
-    <div class="flex flex-col gap-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <flux:heading size="xl" level="1">{{ __('Inventario de Equipos') }}</flux:heading>
-                <flux:subheading>{{ __('Gestiona los equipos registrados para tus tickets de soporte.') }}
-                </flux:subheading>
-            </div>
+    <div class="workspace-page">
+        <x-workspace-heading :title="__('Inventario de Equipos')" :description="__('Gestiona los equipos registrados para tus tickets de soporte.')">
             <flux:button icon="plus" variant="primary" :href="route('equipment.create')" wire:navigate>
                 {{ __('Nuevo Equipo') }}
             </flux:button>
-        </div>
+        </x-workspace-heading>
 
         @if (session('status'))
             <div
-                class="flex items-center gap-3 bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-lg text-sm">
+                class="flex items-center gap-3 bg-signal-success/10 border border-signal-success/30 text-signal-success px-4 py-3 rounded-lg text-sm">
                 <flux:icon name="check-circle" size="sm" />
                 {{ session('status') }}
             </div>
         @endif
 
-        <flux:card class="p-0 overflow-x-auto">
+        <flux:card class="signal-panel overflow-x-auto p-0">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Nombre') }}</flux:table.column>
@@ -44,14 +39,14 @@
                             <flux:table.cell>
                                 <flux:badge variant="outline" size="sm">{{ $item->type }}</flux:badge>
                             </flux:table.cell>
-                            <flux:table.cell class="text-zinc-400">
+                            <flux:table.cell class="text-signal-muted">
                                 {{ $item->brand ?? '—' }} {{ $item->model ? '/ ' . $item->model : '' }}
                             </flux:table.cell>
-                            <flux:table.cell class="text-zinc-400 font-mono text-xs">
+                            <flux:table.cell class="text-signal-muted font-mono text-xs">
                                 {{ $item->serial_number ?? '—' }}
                             </flux:table.cell>
                             @role('Admin')
-                            <flux:table.cell class="text-zinc-400">
+                            <flux:table.cell class="text-signal-muted">
                                 {{ $item->owner->name ?? '—' }}
                             </flux:table.cell>
                             @endrole
@@ -60,24 +55,28 @@
                             </flux:table.cell>
                             <flux:table.cell>
                                 <div class="flex items-center gap-2">
-                                    <flux:button size="sm" variant="ghost" icon="pencil-square"
-                                        :href="route('equipment.edit', $item)" wire:navigate x-data
-                                        x-tooltip="'{{ __('Editar') }}'" />
-                                    <form method="POST" action="{{ route('equipment.destroy', $item) }}"
-                                        onsubmit="return confirm('{{ __('¿Eliminar este equipo?') }}')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <flux:button size="sm" variant="ghost" icon="trash" type="submit"
-                                            class="text-red-500 hover:text-red-400" x-data
-                                            x-tooltip="'{{ __('Eliminar') }}'" />
-                                    </form>
+                                    @can('update', $item)
+                                        <flux:button size="sm" variant="ghost" icon="pencil-square"
+                                            :href="route('equipment.edit', $item)" wire:navigate x-data
+                                            x-tooltip="'{{ __('Editar') }}'" />
+                                    @endcan
+                                    @can('delete', $item)
+                                        <form method="POST" action="{{ route('equipment.destroy', $item) }}"
+                                            onsubmit="return confirm('{{ __('¿Eliminar este equipo?') }}')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <flux:button size="sm" variant="ghost" icon="trash" type="submit"
+                                                class="text-signal-error hover:text-signal-error/80" x-data
+                                                x-tooltip="'{{ __('Eliminar') }}'" />
+                                        </form>
+                                    @endcan
                                 </div>
                             </flux:table.cell>
                         </flux:table.row>
                     @empty
                         <flux:table.row>
                             <flux:table.cell colspan="7" class="text-center py-12">
-                                <div class="flex flex-col items-center gap-3 text-zinc-500">
+                                <div class="flex flex-col items-center gap-3 text-signal-muted">
                                     <flux:icon name="cpu-chip" size="lg" />
                                     <flux:text>{{ __('No hay equipos registrados.') }}</flux:text>
                                     <flux:button size="sm" variant="primary" :href="route('equipment.create')"

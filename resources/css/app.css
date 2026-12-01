@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../../vendor/livewire/flux/dist/flux.css";
+@import "./brand.css";
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -9,70 +10,80 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans:
-        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
-        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-        "Noto Color Emoji";
+    --font-sans: var(--brand-font-sans);
+    --font-mono: var(--brand-font-mono);
 
-    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-    --color-signal-canvas: #111817;
-    --color-signal-surface: #19211f;
-    --color-signal-elevated: #222d29;
-    --color-signal-ink: #f3f1ea;
-    --color-signal-muted: #9ba8a1;
-    --color-signal-border: #34423c;
-    --color-signal-primary: #174a45;
-    --color-signal-primary-strong: #0d332f;
-    --color-signal-accent: #d6f26a;
-    --color-signal-secondary: #d99c3d;
-    --color-signal-success: #62d39a;
-    --color-signal-warning: #e7b75b;
-    --color-signal-error: #f07b72;
-    --color-signal-info: #79c4df;
+    --color-signal-canvas: var(--brand-ivory);
+    --color-signal-surface: var(--brand-paper);
+    --color-signal-elevated: #eeeee4;
+    --color-signal-sage: var(--brand-sage);
+    --color-signal-ink: var(--brand-ink);
+    --color-signal-muted: var(--brand-muted);
+    --color-signal-border: var(--brand-rule);
+    --color-signal-primary: #f1ded4;
+    --color-signal-primary-strong: #ead0c3;
+    --color-signal-accent: var(--brand-terracotta);
+    --color-signal-secondary: #4a6044;
+    --color-signal-success: #23684e;
+    --color-signal-warning: #795008;
+    --color-signal-error: #a22f4a;
+    --color-signal-info: #315b72;
 
     --ease-signal: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-    --color-zinc-50: #f3f1ea;
-    --color-zinc-100: #e5e4dc;
-    --color-zinc-200: #c8d0ca;
-    --color-zinc-300: #b2beb7;
-    --color-zinc-400: #9ba8a1;
-    --color-zinc-500: #7d8b83;
-    --color-zinc-600: #617068;
-    --color-zinc-700: #4b5a52;
-    --color-zinc-800: #34423c;
-    --color-zinc-900: #19211f;
-    --color-zinc-950: #111817;
+    --color-zinc-50: #f8f6ef;
+    --color-zinc-100: #eeeee4;
+    --color-zinc-200: #e3e4d9;
+    --color-zinc-300: #d0d3c6;
+    --color-zinc-400: #a5ad9e;
+    --color-zinc-500: #657060;
+    --color-zinc-600: #525d50;
+    --color-zinc-700: #3e483d;
+    --color-zinc-800: #303a30;
+    --color-zinc-900: #242e25;
+    --color-zinc-950: #182019;
 
-    --color-accent: #d6f26a;
-    --color-accent-content: #d6f26a;
-    --color-accent-foreground: #18211f;
+    --color-accent: var(--color-signal-accent);
+    --color-accent-content: var(--color-signal-accent);
+    --color-accent-foreground: var(--brand-on-terracotta);
 }
 
 @layer theme {
     .dark {
-        --color-zinc-50: #f5f7fa;
-        --color-zinc-100: #e4e7eb;
-        --color-zinc-200: #cbd2d9;
-        --color-zinc-300: #9aa5b1;
-        --color-zinc-400: #7b8794;
-        --color-zinc-500: #616e7c;
-        --color-zinc-600: #52606d;
-        --color-zinc-700: #3e4c59;
-        --color-zinc-800: #1b2430;
-        --color-zinc-900: #111823;
-        --color-zinc-950: #0b101a;
-
-        --color-accent: #d6f26a;
-        --color-accent-content: #d6f26a;
-        --color-accent-foreground: #18211f;
+        --color-signal-canvas: #19211b;
+        --color-signal-surface: var(--brand-forest);
+        --color-signal-elevated: #303c31;
+        --color-signal-sage: #313f31;
+        --color-signal-ink: #f8f6ef;
+        --color-signal-muted: #c5d0c0;
+        --color-signal-border: #465548;
+        --color-signal-primary: #54362a;
+        --color-signal-primary-strong: #643e2e;
+        --color-signal-accent: #ffb695;
+        --color-signal-secondary: #bacdad;
+        --color-signal-success: #8ce0be;
+        --color-signal-warning: #f4cc80;
+        --color-signal-error: #ffa3b0;
+        --color-signal-info: #abcede;
+        --color-accent: var(--color-signal-accent);
+        --color-accent-content: var(--color-signal-accent);
+        --color-accent-foreground: #341e14;
     }
 }
 
 @layer base {
     :root {
+        color-scheme: light;
+        accent-color: var(--color-accent);
+        scrollbar-color: var(--color-zinc-600) var(--color-signal-canvas);
+    }
+
+    :root.dark {
         color-scheme: dark;
+    }
+
+    h1 {
+        letter-spacing: -0.045em;
     }
 
     body {
@@ -83,7 +94,7 @@
 
     ::selection {
         background: var(--color-signal-accent);
-        color: var(--color-signal-ink);
+        color: var(--color-accent-foreground);
     }
 
     *,
@@ -106,15 +117,23 @@
 @utility signal-panel {
     border: 1px solid var(--color-signal-border);
     background: var(--color-signal-surface);
-    border-radius: 0.75rem;
+    border-radius: 1rem;
+}
+
+@utility signal-brand-panel {
+    background-color: var(--color-signal-sage);
+    background-image: repeating-linear-gradient(
+        0deg,
+        transparent 0 31px,
+        color-mix(in oklab, var(--color-signal-secondary) 12%, transparent) 31px 32px
+    );
 }
 
 @utility signal-kicker {
-    color: var(--color-signal-accent);
-    font-family: var(--font-mono);
+    color: var(--color-signal-muted);
     font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.07em;
     line-height: 1rem;
     text-transform: uppercase;
 }
@@ -148,9 +167,166 @@
 input:focus[data-flux-control],
 textarea:focus[data-flux-control],
 select:focus[data-flux-control] {
-    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-signal-surface;
 }
 
-/* \[:where(&)\]:size-4 {
-    @apply size-4;
-} */
+[data-flux-sidebar-group] > :first-child > .text-zinc-400 {
+    color: var(--color-signal-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+[data-flux-navlist-item] [data-content] {
+    white-space: normal;
+}
+
+[data-flux-control]::placeholder {
+    color: var(--color-signal-muted);
+    opacity: 1;
+}
+
+[data-flux-sidebar-item][data-current],
+[data-flux-navlist-item][data-current] {
+    background: color-mix(in oklab, var(--color-signal-secondary) 14%, var(--color-signal-sage));
+    color: var(--color-signal-secondary);
+}
+
+[data-flux-sidebar-item]:focus-visible,
+[data-flux-navlist-item]:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+@layer components {
+    .workspace-topbar {
+        min-height: 3.5rem;
+        padding-inline: 2rem;
+    }
+
+    .workspace-page {
+        width: 100%;
+        max-width: 92rem;
+        margin-inline: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .workspace-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+        border-bottom: 1px solid var(--color-signal-border);
+        padding-block: .25rem 1.25rem;
+    }
+
+    .workspace-title {
+        line-height: 1.1;
+        font-weight: 600;
+        letter-spacing: -.035em;
+        overflow-wrap: anywhere;
+    }
+
+    .workspace-heading-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .workspace-heading-actions [data-flux-button] {
+        min-height: 2.75rem;
+    }
+
+    .workspace-row {
+        color: var(--color-signal-ink);
+        transition: background-color 150ms, color 150ms;
+    }
+
+    .workspace-row:hover {
+        background: var(--color-signal-elevated);
+    }
+
+    .workspace-row:focus-visible {
+        outline: 2px solid var(--color-signal-accent);
+        outline-offset: -3px;
+    }
+
+    .workspace-summary {
+        --summary-ink: #f8f6ef;
+        --summary-rule: #506052;
+        background: var(--brand-forest);
+        border: 1px solid var(--summary-rule);
+        border-radius: 1rem;
+        color: var(--summary-ink);
+        padding-bottom: .5rem;
+    }
+
+    .workspace-summary-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: .75rem;
+        min-height: 3.25rem;
+        padding: .65rem 1.25rem;
+        border-top: 1px solid var(--summary-rule);
+        font-size: .875rem;
+        transition: background-color 150ms;
+    }
+
+    .workspace-summary-row:hover {
+        background: #39483a;
+    }
+
+    .workspace-summary-row:focus-visible {
+        outline: 2px solid var(--summary-ink);
+        outline-offset: -3px;
+    }
+
+    .workspace-summary-alert {
+        color: #ffd1bb;
+        background: #47372f;
+    }
+
+    .workspace-summary-alert:hover {
+        background: #584034;
+    }
+
+    .workspace-views {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem 1.25rem;
+        border-bottom: 1px solid var(--color-signal-border);
+    }
+
+    .workspace-views a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        border-bottom: 2px solid transparent;
+        color: var(--color-signal-muted);
+        font-size: .875rem;
+        font-weight: 500;
+    }
+
+    .workspace-views a:is(:hover, [aria-current]) {
+        color: var(--color-signal-accent);
+        border-bottom-color: currentColor;
+    }
+
+    .workspace-views a:focus-visible {
+        outline: 2px solid var(--color-signal-accent);
+        outline-offset: 2px;
+    }
+
+    @media (max-width: 639px) {
+        .workspace-summary-row {
+            min-height: 2.75rem;
+        }
+    }
+}

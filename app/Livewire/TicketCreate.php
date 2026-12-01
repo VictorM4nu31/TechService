@@ -10,7 +10,9 @@ use App\Models\TicketDraft;
 use App\Services\TicketService;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class TicketCreate extends Component
@@ -35,9 +37,10 @@ class TicketCreate extends Component
 
     public string $maintenance_type = 'Hardware';
 
-    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile[] */
+    /** @var TemporaryUploadedFile[] */
     public array $attachments = [];
 
+    #[Locked]
     public ?int $draftId = null;
 
     public function mount(?int $equipment = null): void
@@ -74,8 +77,8 @@ class TicketCreate extends Component
     protected function rules(): array
     {
         return [
-            'title' => 'required|min:5',
-            'description' => 'required|min:10',
+            'title' => 'required|string|min:5|max:255',
+            'description' => 'required|string|min:10|max:10000',
             'priority' => ['required', 'in:'.implode(',', array_column(TicketPriority::cases(), 'value'))],
             'impact' => ['required', 'in:Bajo,Medio,Alto'],
             'urgency' => ['required', 'in:Bajo,Medio,Alto'],
@@ -84,8 +87,9 @@ class TicketCreate extends Component
                 'nullable',
                 fn (string $attribute, mixed $value, \Closure $fail) => $this->validateEquipment($value, $fail),
             ],
-            'location' => 'nullable|string',
-            'maintenance_type' => 'required|string',
+            'location' => 'nullable|string|max:255',
+            'maintenance_type' => 'required|string|max:255',
+            'attachments' => 'array|max:5',
             'attachments.*' => 'nullable|file|mimes:png,jpg,jpeg,pdf|max:10240',
         ];
     }
@@ -94,6 +98,7 @@ class TicketCreate extends Component
     {
         return [
             'title.required' => 'El título es obligatorio.',
+            'title.max' => 'El título no debe superar los :max caracteres.',
             'title.min' => 'El título debe tener al menos :min caracteres.',
             'description.required' => 'La descripción es obligatoria.',
             'description.min' => 'La descripción debe tener al menos :min caracteres.',
@@ -105,6 +110,7 @@ class TicketCreate extends Component
             'category.in' => 'La categoría seleccionada no es válida.',
             'equipment_id.invalid' => 'El equipo seleccionado no es válido.',
             'maintenance_type.required' => 'Selecciona el tipo de mantenimiento.',
+            'attachments.max' => 'Puedes adjuntar hasta :max archivos.',
             'attachments.*.mimes' => 'Los archivos adjuntos deben ser PNG, JPG o PDF.',
             'attachments.*.max' => 'Cada archivo adjunto no debe superar los 10MB.',
         ];
@@ -127,6 +133,12 @@ class TicketCreate extends Component
 
     public function saveDraft(): void
     {
+        $this->validate([
+            'title' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:10000',
+            'location' => 'nullable|string|max:255',
+        ]);
+
         $draft = TicketDraft::updateOrCreate(
             ['id' => $this->draftId, 'user_id' => auth()->id()],
             [

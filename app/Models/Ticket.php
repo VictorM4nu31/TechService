@@ -51,6 +51,11 @@ class Ticket extends Model implements HasMedia
         ];
     }
 
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('attachments')->useDisk('local');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -79,6 +84,23 @@ class Ticket extends Model implements HasMedia
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class);
+    }
+
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->where('status', '!=', TicketStatus::Cerrado)
+            ->whereRaw('COALESCE(sla_due_at, due_date) < ?', [now()]);
+    }
+
+    public function scopeUnassigned(Builder $query): Builder
+    {
+        return $query->where('status', '!=', TicketStatus::Cerrado)->whereNull('assigned_to');
+    }
+
+    public function scopeOrderByDeadline(Builder $query): Builder
+    {
+        return $query->orderByRaw('CASE WHEN COALESCE(sla_due_at, due_date) IS NULL THEN 1 ELSE 0 END')
+            ->orderByRaw('COALESCE(sla_due_at, due_date)');
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder

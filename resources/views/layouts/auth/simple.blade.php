@@ -1,23 +1,22 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-zinc-950 dark:to-zinc-900">
-        <div class="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div class="flex w-full max-w-sm flex-col gap-2">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <span
-                        class="flex h-9 w-9 mb-1 items-center justify-center rounded-lg bg-accent text-white text-sm font-bold">
-                        TS
-                    </span>
-                    <span class="sr-only">{{ config('app.name', 'TechService') }}</span>
-                </a>
-                <div class="flex flex-col gap-6">
+    <body class="min-h-svh bg-signal-canvas text-signal-ink antialiased">
+        <main class="mx-auto grid min-h-svh grid-cols-1 w-full max-w-6xl content-center gap-6 px-4 py-10 sm:px-8 lg:grid-cols-[0.9fr_1fr] lg:items-stretch">
+            <div class="flex flex-col justify-between gap-12 rounded-2xl border border-signal-border bg-signal-surface p-5 sm:p-8 lg:signal-brand-panel lg:p-10">
+                <x-app-logo href="{{ route('home') }}" wire:navigate />
+                <p class="hidden max-w-xs text-4xl font-medium leading-[1.02] tracking-[-0.055em] xl:text-5xl text-signal-ink lg:block">
+                    {{ __('Soporte técnico para tu empresa') }}
+                </p>
+            </div>
+            <div class="signal-panel flex min-w-0 items-center justify-center p-5 sm:p-10">
+                <div class="w-full max-w-sm">
                     {{ $slot }}
                 </div>
             </div>
-        </div>
+        </main>
         @fluxScripts
     </body>
 </html>

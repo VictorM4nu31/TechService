@@ -1,5 +1,3 @@
 <x-layouts::app :title="__('Calendario CMMS')">
-    <div class="py-4">
-        @livewire('maintenance-calendar')
-    </div>
+    @livewire('maintenance-calendar')
 </x-layouts::app>

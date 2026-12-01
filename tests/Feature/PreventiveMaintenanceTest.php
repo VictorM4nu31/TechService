@@ -3,6 +3,7 @@
 use App\Enums\TicketCategory;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Livewire\MaintenanceCalendar;
 use App\Models\Equipment;
 use App\Models\MaintenanceSchedule;
 use App\Models\User;
@@ -67,13 +68,15 @@ test('el calendario renderiza la leyenda de mantenimiento', function () {
     $user = User::factory()->create()->assignRole('Cliente');
     $this->actingAs($user);
 
-    Livewire\Livewire::test(\App\Livewire\MaintenanceCalendar::class)
+    Livewire\Livewire::test(MaintenanceCalendar::class)
         ->assertOk()
         ->assertSee('Preventivo')
         ->assertSee('Emergencia');
 });
 
-test('el calendario muestra rutinas preventivas a los agentes', function () {
+test('el calendario muestra rutinas de los agentes al avanzar al mes programado', function () {
+    $this->travelTo(now()->endOfMonth()->startOfDay());
+
     $agent = User::factory()->create()->assignRole('Agente');
     $equipment = Equipment::factory()->create(['user_id' => $agent->id]);
 
@@ -86,7 +89,9 @@ test('el calendario muestra rutinas preventivas a los agentes', function () {
 
     $this->actingAs($agent);
 
-    Livewire\Livewire::test(\App\Livewire\MaintenanceCalendar::class)
+    Livewire\Livewire::test(MaintenanceCalendar::class)
+        ->assertDontSee('Revisión de almacenamiento')
+        ->call('nextMonth')
         ->assertSee('Revisión de almacenamiento');
 });
 
@@ -94,7 +99,7 @@ test('el boton hoy vuelve al mes y anio actuales', function () {
     $user = User::factory()->create()->assignRole('Cliente');
     $this->actingAs($user);
 
-    Livewire\Livewire::test(\App\Livewire\MaintenanceCalendar::class)
+    Livewire\Livewire::test(MaintenanceCalendar::class)
         ->call('nextMonth')
         ->call('goToToday')
         ->assertSet('month', now()->month)

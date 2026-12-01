@@ -1,37 +1,26 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>419 — Página expirada | TechService</title>
-    @vite(['resources/css/app.css'])
+    @include('partials.head', ['title' => '419 — Página expirada | TechService'])
 </head>
 
-<body class="min-h-screen bg-zinc-950 flex items-center justify-center p-6">
-    <div class="text-center space-y-6 max-w-md">
-        <div class="relative inline-block">
-            <span class="text-9xl font-black text-zinc-800 select-none">419</span>
-            <div class="absolute inset-0 flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" class="size-14 text-blue-500 opacity-80" fill="none"
-                    viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            </div>
-        </div>
+<body class="min-h-screen bg-signal-canvas flex items-center justify-center p-6">
+    <main class="signal-panel w-full max-w-lg space-y-6 p-6 sm:p-10">
+        <x-app-logo href="{{ route('home') }}" />
+        <p class="font-mono text-sm font-semibold text-signal-accent">419</p>
 
         <div class="space-y-2">
-            <h1 class="text-2xl font-bold text-zinc-100">Página expirada</h1>
-            <p class="text-zinc-400 text-sm leading-relaxed">
+            <h1 class="text-4xl font-medium leading-tight text-signal-ink">Página expirada</h1>
+            <p class="text-signal-muted text-sm leading-relaxed">
                 La sesión expiró por inactividad o la página fue abierta hace demasiado tiempo. Recarga la página
                 e intenta de nuevo; si el problema persiste, inicia sesión otra vez.
             </p>
         </div>
 
-        <div class="flex items-center justify-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <a href="javascript:location.reload()"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors">
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-signal-accent hover:bg-signal-accent/90 text-accent-foreground text-sm font-medium transition-colors signal-focus">
                 <svg xmlns="http://www.w3.org/2000/svg" class="size-4" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -39,12 +28,12 @@
                 </svg>
                 Recargar página
             </a>
-            <a href="{{ url('/login') }}"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium transition-colors">
+            <a href="{{ route('login') }}"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-signal-elevated hover:bg-signal-sage text-signal-ink text-sm font-medium transition-colors signal-focus">
                 Iniciar sesión
             </a>
         </div>
-    </div>
+    </main>
 </body>
 
 </html>
